@@ -43,7 +43,7 @@ public class CardCommands(TrelloApiService api, TextWriter output)
         Write(result);
     }
 
-    public async Task CreateCardAsync(string listId, string name, string? desc = null, string? due = null, string? labels = null, string? members = null)
+    public async Task CreateCardAsync(string listId, string name, string? desc = null, string? due = null, string? labels = null, string? members = null, string? pos = null)
     {
         if (string.IsNullOrEmpty(listId))
         {
@@ -57,11 +57,11 @@ public class CardCommands(TrelloApiService api, TextWriter output)
             return;
         }
 
-        var result = await Api.CreateCardAsync(listId, name, desc, due, labels, members);
+        var result = await Api.CreateCardAsync(listId, name, desc, due, labels, members, pos);
         Write(result);
     }
 
-    public async Task UpdateCardAsync(string cardId, string? name, string? desc, string? due, string? labels, string? members, bool? closed = null)
+    public async Task UpdateCardAsync(string cardId, string? name, string? desc, string? due, string? labels, string? members, bool? closed = null, string? pos = null)
     {
         if (string.IsNullOrEmpty(cardId))
         {
@@ -69,7 +69,7 @@ public class CardCommands(TrelloApiService api, TextWriter output)
             return;
         }
 
-        var result = await Api.UpdateCardAsync(cardId, name, desc, due, null, labels, members, closed);
+        var result = await Api.UpdateCardAsync(cardId, name, desc, due, null, labels, members, closed, pos);
         Write(result);
     }
 
@@ -97,7 +97,7 @@ public class CardCommands(TrelloApiService api, TextWriter output)
         Write(result);
     }
 
-    public async Task MoveCardAsync(string cardId, string listId)
+    public async Task MoveCardAsync(string cardId, string listId, string? pos = null)
     {
         if (string.IsNullOrEmpty(cardId))
         {
@@ -111,7 +111,7 @@ public class CardCommands(TrelloApiService api, TextWriter output)
             return;
         }
 
-        var result = await Api.MoveCardAsync(cardId, listId);
+        var result = await Api.MoveCardAsync(cardId, listId, pos);
         Write(result);
     }
 

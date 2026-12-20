@@ -467,6 +467,7 @@ public static class CommandCatalog
             Arguments: [new("list-id", "List that will hold the card."), new("name", "Card title.")],
             Options:
             [
+                new("--pos", "top|bottom|number", "Position in the destination list (positive decimal, top or bottom)."),
                 new("--desc", "text", "Card description."),
                 new("--due", "date", "Due date, ISO-8601 (YYYY-MM-DD or a full timestamp)."),
                 new("--labels", "ids", "Comma-separated label IDs from --get-labels."),
@@ -481,13 +482,14 @@ public static class CommandCatalog
             Notes:
             [
                 "Setting labels and members here costs one request; --update-card afterwards costs two.",
-                "The card position inside the list cannot be chosen."
+                "Use --pos to position the card in the same request."
             ]),
 
         new("--update-card", Groups.Card, "Change fields of a card.",
             Arguments: [new("card-id", "Card to update.")],
             Options:
             [
+                new("--pos", "top|bottom|number", "Position in the destination list (positive decimal, top or bottom)."),
                 new("--name", "text", "New title; an empty value is ignored."),
                 new("--desc", "text", "New description; \"\" clears it."),
                 new("--due", "date", "New due date; \"\" clears it."),
@@ -508,6 +510,7 @@ public static class CommandCatalog
 
         new("--move-card", Groups.Card, "Move a card to another list.",
             Arguments: [new("card-id", "Card to move."), new("target-list-id", "Destination list.")],
+            Options: [new("--pos", "top|bottom|number", "Position in the destination list (positive decimal, top or bottom).")],
             Examples: [$"{ToolName} --move-card 5f2c...1f2a 5f2c...1f2b"],
             Notes: ["Only lists on the same board; moving a card between boards is not supported."]),
 

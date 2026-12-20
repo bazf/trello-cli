@@ -13,6 +13,35 @@ namespace TrelloCli.Tests.Services;
 /// </summary>
 public class TrelloApiRequestShapeTests
 {
+    [Theory]
+    [InlineData("--create-card list Task --pos top", "idList=list&name=Task&pos=top")]
+    [InlineData("--move-card card list --pos bottom", "idList=list&pos=bottom")]
+    [InlineData("--update-card card --pos 1.25", "pos=1.25")]
+    [InlineData("--update-card card --desc --pos --pos top", "desc=--pos&pos=top")]
+    [InlineData("--create-card list --pos", "idList=list&name=--pos")]
+    [InlineData("--update-card card --pos top --pos bottom", null)]
+    [InlineData("--move-card card list --pos", null)]
+    [InlineData("--create-card list Task --pos 1,5", null)]
+    [InlineData("--update-card card --pos 0", null)]
+    [InlineData("--update-card card --pos Infinity", null)]
+    public async Task CardPositionIsAppliedInOneRequestOrRejectedLocally(string command, string? expected)
+    {
+        var (service, handler) = await CreateAsync("{}");
+        using var output = new StringWriter();
+        await new CommandDispatcher(service, output).ExecuteAsync(command.Split(' '));
+        if (expected is null)
+        {
+            Assert.Empty(handler.Requests);
+            Assert.Contains("INVALID_PARAM", output.ToString());
+            return;
+        }
+        var request = Assert.Single(handler.Requests);
+        var create = command.StartsWith("--create-card", StringComparison.Ordinal);
+        Assert.Equal(create ? HttpMethod.Post : HttpMethod.Put, request.Method);
+        Assert.Equal(create ? "/1/cards" : "/1/cards/card", request.Path);
+        Assert.Equal(expected, request.Content);
+    }
+
     [Fact]
     public async Task SearchSendsTheQueryTrelloExpects()
     {

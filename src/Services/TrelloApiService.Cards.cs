@@ -18,7 +18,7 @@ public partial class TrelloApiService
         GetObjectAsync<Card>(BuildUrl($"/cards/{cardId}"), "Card not found", "NOT_FOUND", "Card not found");
 
     public Task<ApiResponse<Card>> CreateCardAsync(string listId, string name, string? desc = null,
-        string? due = null, string? labels = null, string? members = null)
+        string? due = null, string? labels = null, string? members = null, string? pos = null)
     {
         var formData = new Dictionary<string, string>
         {
@@ -30,6 +30,7 @@ public partial class TrelloApiService
         if (!string.IsNullOrEmpty(labels)) formData["idLabels"] = labels;
         if (!string.IsNullOrEmpty(members)) formData["idMembers"] = members;
 
+        if (pos != null) formData["pos"] = pos;
         return SendForObjectAsync<Card>(
             HttpMethod.Post,
             BuildUrl("/cards"),
@@ -40,7 +41,7 @@ public partial class TrelloApiService
     }
 
     public Task<ApiResponse<Card>> UpdateCardAsync(string cardId, string? name = null, string? desc = null,
-        string? due = null, string? listId = null, string? labels = null, string? members = null, bool? closed = null)
+        string? due = null, string? listId = null, string? labels = null, string? members = null, bool? closed = null, string? pos = null)
     {
         var formData = new Dictionary<string, string>();
         // An empty name is ignored, while an empty desc or due clears the field. That asymmetry
@@ -53,6 +54,7 @@ public partial class TrelloApiService
         if (members != null) formData["idMembers"] = members;
         if (closed.HasValue) formData["closed"] = closed.Value.ToString().ToLower();
 
+        if (pos != null) formData["pos"] = pos;
         if (formData.Count == 0)
             return Task.FromResult(ApiResponse<Card>.Fail("No update parameters provided", "NO_PARAMS"));
 
@@ -65,8 +67,8 @@ public partial class TrelloApiService
             "Card not found");
     }
 
-    public Task<ApiResponse<Card>> MoveCardAsync(string cardId, string listId) =>
-        UpdateCardAsync(cardId, listId: listId);
+    public Task<ApiResponse<Card>> MoveCardAsync(string cardId, string listId, string? pos = null) =>
+        UpdateCardAsync(cardId, listId: listId, pos: pos);
 
     public Task<ApiResponse<bool>> DeleteCardAsync(string cardId) =>
         SendForSuccessAsync(HttpMethod.Delete, BuildUrl($"/cards/{cardId}"), "Card not found");
