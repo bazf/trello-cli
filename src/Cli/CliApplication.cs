@@ -66,7 +66,8 @@ public sealed class CliApplication
     private async Task RunCoreAsync(string[] args)
     {
         // Leading --dry-run fails closed on older CLIs that ignore trailing options.
-        if (args.Length > 0 && args[0] == "--dry-run")
+        var leadingPreview = args.Length > 0 && args[0] == "--dry-run";
+        if (leadingPreview)
         {
             if (args.Length < 2 || !CommandCatalog.Contains(args[1]) ||
                 CommandCatalog.Find(args[1])?.Dispatched != true)
@@ -74,7 +75,7 @@ public sealed class CliApplication
                 Write(ApiResponse<object>.Fail("Usage: trello-cli --dry-run <Trello command> [arguments]", "INVALID_PARAM"));
                 return;
             }
-            args = [.. args[1..], "--dry-run"];
+            args = args[1..];
         }
 
         if (args.Length == 0 || args[0] == "--help" || args[0] == "-h")
@@ -104,7 +105,7 @@ public sealed class CliApplication
 
         // Check before loading credentials: even reading the config can migrate legacy tokens.
         var command = CommandCatalog.Find(args[0])!;
-        if (command.Dispatched && !ShouldExecute(command, args)) return;
+        if (command.Dispatched && !ShouldExecute(command, args, leadingPreview)) return;
         if (!command.Dispatched && args.Contains("--dry-run"))
         {
             Write(ApiResponse<object>.Fail("Dry runs are available only for Trello operations.", "INVALID_PARAM"));
@@ -170,21 +171,31 @@ public sealed class CliApplication
             WriteCredentialStoreFailure(config, authError!, "SAVE_ERROR");
     }
 
-    private bool ShouldExecute(CommandDefinition command, string[] args)
+    private bool ShouldExecute(CommandDefinition command, string[] args, bool preview)
     {
-        var preview = args.Contains("--dry-run");
-        var confirmed = args.Contains("--confirm");
-        if (!command.Destructive && !preview && !confirmed) return true;
-
-        if ((confirmed && (!command.Destructive || preview || args[^1] != "--confirm")) ||
-            (preview && (args[^1] != "--dry-run" || args.Count(a => a == "--dry-run") != 1)))
+        var required = command.Arguments.Count(a => a.Required);
+        var confirmed = false;
+        // A title, comment or named option value can literally be "--dry-run" or "--confirm".
+        for (var i = 1 + required; i < args.Length; i++)
         {
-            Write(ApiResponse<object>.Fail($"Usage: {command.Usage}", "INVALID_PARAM"));
-            return false;
+            if (args[i] is "--dry-run" or "--confirm")
+            {
+                if (preview || i != args.Length - 1 || (args[i] == "--confirm" && !command.Destructive))
+                {
+                    Write(ApiResponse<object>.Fail($"Usage: {command.Usage}", "INVALID_PARAM"));
+                    return false;
+                }
+                preview = args[i] == "--dry-run";
+                confirmed = !preview;
+                args = args[..^1];
+                break;
+            }
+            if (command.Options.Any(option => option.Name == args[i] && option.Value.Length > 0))
+                i++;
         }
 
-        var values = args[1..(preview || confirmed ? ^1 : ^0)];
-        var required = command.Arguments.Count(a => a.Required);
+        if (!command.Destructive && !preview) return true;
+        var values = args[1..];
         if (values.Length < required || (command.Destructive &&
             (values.Length != required || values.Any(v => string.IsNullOrWhiteSpace(v) || v.StartsWith('-')))))
         {
@@ -195,7 +206,7 @@ public sealed class CliApplication
         if (preview)
         {
             if (command.Name is "--create-card" or "--move-card" or "--update-card" &&
-                !CardPosition.TryRead(args[..^1], out _, out var error))
+                !CardPosition.TryRead(args, out _, out var error))
             {
                 Write(ApiResponse<object>.Fail(error!, "INVALID_PARAM"));
                 return false;

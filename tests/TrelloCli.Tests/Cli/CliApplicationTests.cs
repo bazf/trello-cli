@@ -8,6 +8,27 @@ namespace TrelloCli.Tests.Cli;
 
 public class CliApplicationTests
 {
+    [Theory]
+    [InlineData("--update-card card --desc --dry-run")]
+    [InlineData("--add-comment card --confirm")]
+    [InlineData("--create-card list --dry-run")]
+    [InlineData("--update-card card --name --confirm --desc --dry-run")]
+    public async Task SafetyFlagTextIsPreservedInContent(string line)
+    {
+        using var file = new TemporaryConfigFile();
+        var config = new ConfigService(new InMemoryCredentialStore(), _ => "fake", file.Path, _ => { });
+        await config.LoadAsync();
+        var dispatcher = new RecordingCommandDispatcher();
+        using var output = new StringWriter();
+        var app = new CliApplication(config, new FixedSecretReader(SecretReadResult.Empty()), output,
+            TextWriter.Null, new RecordingServiceFactory(commandDispatcher: dispatcher));
+        var args = line.Split(' ');
+        await app.RunAsync(args);
+        await app.RunAsync(["--dry-run", .. args]);
+        Assert.Equal(args, Assert.Single(dispatcher.Commands));
+        Assert.Contains("dryRun", output.ToString());
+    }
+
     [Fact]
     public async Task EveryDeleteRequiresAnExplicitFinalConfirmation()
     {
