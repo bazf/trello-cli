@@ -4,7 +4,7 @@ set -euo pipefail
 tmp=${1:?working directory required}
 version=$(sed -nE 's|.*<Version>([^<]+)</Version>.*|\1|p' src/TrelloCli.csproj)
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-base="https://github.com/bazf/trello-cli/releases/download/v$version"
+base="https://github.com/orion-vale-hq/trello-cli/releases/download/v$version"
 name=trello-cli-linux-x64
 if curl -fsSL --max-time 20 "$base/$name" -o "$tmp/$name" &&
    curl -fsSL --max-time 20 "$base/$name.sha256" -o "$tmp/$name.sha256" &&
