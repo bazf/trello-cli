@@ -84,3 +84,12 @@ jobs:
           name: macos-binaries
           path: artifacts/trello-cli-osx-*
           if-no-files-found: error
+
+      - name: Verify the cloud installer without a published release
+        if: runner.os == 'Linux'
+        run: |
+          mkdir -p "$RUNNER_TEMP/boot" "$RUNNER_TEMP/home/.local/bin"
+          curl() { return 22; }
+          export -f curl
+          HOME="$RUNNER_TEMP/home" bash .agents/install-cli.sh "$RUNNER_TEMP/boot"
+          "$RUNNER_TEMP/home/.local/bin/trello-cli" --dry-run --delete-card sample | jq -e '.data.dryRun == true'

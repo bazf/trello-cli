@@ -4,8 +4,8 @@ The configuration in [`environment.json`](./environment.json) is **specific to A
 
 To keep cloud VM startup fast (~1–2 seconds), `environment.json`:
 
-- Downloads the prebuilt `trello-cli-linux-x64` single-file binary and `trello-cli-linux-x64.sha256` from the latest GitHub Release, verifies the SHA-256 checksum, and installs it to `~/.local/bin/trello-cli` (reusing the VM's preinstalled .NET 10 runtime)
-- Falls back automatically to building/packing `src/TrelloCli.csproj` and installing via `dotnet tool update --global` if no release asset is reachable
+- Downloads the prebuilt `trello-cli-linux-x64` single-file binary and `trello-cli-linux-x64.sha256` from the GitHub Release matching the project version, verifies the SHA-256 checksum, and installs it to `~/.local/bin/trello-cli` (reusing the VM's preinstalled .NET 10 runtime)
+- Falls back automatically to publishing `src/TrelloCli.csproj` into the same install location if no release asset is reachable
 - Persists `~/.local/bin` and `~/.dotnet/tools` on `PATH` in `~/.bashrc`
 - Symlinks the `trello-cli` skill into `~/.agents/skills/trello-cli` and `~/.claude/skills/trello-cli`
 

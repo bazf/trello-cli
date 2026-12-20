@@ -41,6 +41,11 @@ public class CliApplicationTests
     [InlineData("--create-card list title --pos top --dry-run", "dryRun")]
     [InlineData("--update-card card --pos bad --dry-run", "INVALID_PARAM")]
     [InlineData("--delete-card card --dry-run", "dryRun")]
+    [InlineData("--dry-run --delete-card card", "dryRun")]
+    [InlineData("--dry-run --move-card card list --pos 1.5", "dryRun")]
+    [InlineData("--dry-run --delete-card card --confirm", "INVALID_PARAM")]
+    [InlineData("--dry-run --clear-auth", "INVALID_PARAM")]
+    [InlineData("--dry-run", "INVALID_PARAM")]
     [InlineData("--clear-auth --dry-run", "INVALID_PARAM")]
     [InlineData("--archive-card card --confirm", "INVALID_PARAM")]
     public async Task PreviewNeverLoadsCredentials(string line, string expected)

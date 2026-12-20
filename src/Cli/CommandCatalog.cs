@@ -629,7 +629,7 @@ public static class CommandCatalog
 
         new("--delete-card", Groups.Card, "Delete a card.",
             Arguments: [new("card-id", "Card to delete.")],
-            Examples: [$"{ToolName} --delete-card 5f2c...1f2a --dry-run"],
+            Examples: [$"{ToolName} --dry-run --delete-card 5f2c...1f2a"],
             Notes: ["Cannot be undone. Prefer --archive-card unless deletion is explicitly requested."],
             Destructive: true),
 
@@ -659,7 +659,7 @@ public static class CommandCatalog
                 new("card-id", "Card carrying the comment."),
                 new("comment-id", "Comment to delete; the id from --get-comments.")
             ],
-            Examples: [$"{ToolName} --delete-comment 5f2c...1f2a 5f2c...1f2c --dry-run"],
+            Examples: [$"{ToolName} --dry-run --delete-comment 5f2c...1f2a 5f2c...1f2c"],
             Notes: ["Cannot be undone.", "Only comments the token's own account wrote can be deleted."],
             Destructive: true),
 
@@ -742,7 +742,7 @@ public static class CommandCatalog
 
         new("--delete-label", Groups.Label, "Delete a label.",
             Arguments: [new("label-id", "Label to delete.")],
-            Examples: [$"{ToolName} --delete-label 5f2c...1f2a --dry-run"],
+            Examples: [$"{ToolName} --dry-run --delete-label 5f2c...1f2a"],
             Notes: ["Cannot be undone and removes the label from every card on the board."],
             Destructive: true),
 
@@ -812,7 +812,7 @@ public static class CommandCatalog
 
         new("--delete-attachment", Groups.Attachment, "Delete an attachment from a card.",
             Arguments: [new("card-id", "Card holding the attachment."), new("attachment-id", "Attachment to delete.")],
-            Examples: [$"{ToolName} --delete-attachment 5f2c...1f2a 5f2c...1f2b --dry-run"],
+            Examples: [$"{ToolName} --dry-run --delete-attachment 5f2c...1f2a 5f2c...1f2b"],
             Notes: ["Cannot be undone."],
             Destructive: true),
 
@@ -829,7 +829,7 @@ public static class CommandCatalog
 
         new("--delete-checklist", Groups.Checklist, "Delete a checklist and its items.",
             Arguments: [new("checklist-id", "Checklist to delete.")],
-            Examples: [$"{ToolName} --delete-checklist 5f2c...1f2a --dry-run"],
+            Examples: [$"{ToolName} --dry-run --delete-checklist 5f2c...1f2a"],
             Notes: ["Cannot be undone."],
             Destructive: true),
 
@@ -873,7 +873,7 @@ public static class CommandCatalog
 
         new("--delete-checklist-item", Groups.Checklist, "Delete an item from a checklist.",
             Arguments: [new("checklist-id", "Checklist holding the item."), new("item-id", "Item to delete.")],
-            Examples: [$"{ToolName} --delete-checklist-item 5f2c...1f2a 5f2c...1f2b --dry-run"],
+            Examples: [$"{ToolName} --dry-run --delete-checklist-item 5f2c...1f2a 5f2c...1f2b"],
             Notes: ["Cannot be undone."],
             Destructive: true),
 
@@ -965,7 +965,7 @@ public sealed record CommandDefinition(
 
     internal CommandDefinition WithSafetyOptions()
     {
-        CommandOption preview = new("--dry-run", "", "Preview locally without credentials, network access or changes.");
+        CommandOption preview = new("--dry-run", "", "Prefer trello-cli --dry-run <command> [arguments] for a local preview.");
         CommandOption confirm = new("--confirm", "", "Required as the final argument for permanent deletion.");
         return this with { Options = Destructive ? [.. Options, preview, confirm] : [.. Options, preview] };
     }

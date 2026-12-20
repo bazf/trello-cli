@@ -65,6 +65,18 @@ public sealed class CliApplication
 
     private async Task RunCoreAsync(string[] args)
     {
+        // Leading --dry-run fails closed on older CLIs that ignore trailing options.
+        if (args.Length > 0 && args[0] == "--dry-run")
+        {
+            if (args.Length < 2 || !CommandCatalog.Contains(args[1]) ||
+                CommandCatalog.Find(args[1])?.Dispatched != true)
+            {
+                Write(ApiResponse<object>.Fail("Usage: trello-cli --dry-run <Trello command> [arguments]", "INVALID_PARAM"));
+                return;
+            }
+            args = [.. args[1..], "--dry-run"];
+        }
+
         if (args.Length == 0 || args[0] == "--help" || args[0] == "-h")
         {
             ShowHelp(args.Length > 1 ? args[1] : null);

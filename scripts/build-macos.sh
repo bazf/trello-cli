@@ -3,7 +3,8 @@ set -euo pipefail
 
 output=${1:-artifacts}
 mkdir -p "$output"
-build=$(mktemp -d)
+build=$(mktemp -d "$output/.build.XXXXXXXX")
+build=$(cd "$build" && pwd)
 trap 'rm -rf "$build"' EXIT
 for arch in arm64 x86_64; do
   rid=osx-arm64
@@ -14,12 +15,12 @@ for arch in arm64 x86_64; do
     -p:DebugType=none -p:DebugSymbols=false -p:RestorePackagesWithLockFile=false \
     -p:NuGetLockFilePath="$build/$rid.lock.json" -o "$build/$rid"
   install -m 755 "$build/$rid/TrelloCli" "$output/$name"
-  lipo -verify_arch "$arch" "$output/$name"
+  lipo "$output/$name" -verify_arch "$arch"
   codesign --force --sign - "$output/$name"
   codesign --verify --strict "$output/$name"
   if [[ "$(uname -m)" == "$arch" ]]; then
     "$output/$name" --version
-    "$output/$name" --delete-card sample --dry-run | grep -q '"dryRun": *true'
+    "$output/$name" --dry-run --delete-card sample | grep -q '"dryRun": *true'
   fi
   (
     cd "$output"

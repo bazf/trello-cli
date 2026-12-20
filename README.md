@@ -4,12 +4,16 @@ A CLI tool that provides Trello integration with Claude Code. With this tool, yo
 
 ## Preview and confirmation
 
-Append `--dry-run` to a Trello command to preview the operation and its arguments
-locally. It skips credential access, network calls and file changes. A preview
-cannot check remote IDs, permissions or all parameter values.
-All six `--delete-*` commands require `--confirm` as the last argument.
-Preview with `trello-cli --delete-card <card-id> --dry-run` and replace
-`--dry-run` with `--confirm` only after explicit approval of the target.
+Check `trello-cli --version` before using previews. Use version 3 or newer.
+**Put `--dry-run` first.** Older versions can execute a command if the preview
+flag comes last. For example, `trello-cli --dry-run --delete-card <card-id>`
+shows the operation and arguments locally without loading credentials,
+contacting Trello or changing files. A preview cannot check remote IDs,
+permissions or all parameter values.
+
+All six permanent deletion commands require a final `--confirm` in v3.
+Only after explicit approval of the target, remove the leading `--dry-run`
+and append `--confirm` to execute the deletion.
 Prefer `--archive-card` for recoverable removal.
 
 Use `--pos top`, `--pos bottom` or a positive decimal with `--create-card`,
