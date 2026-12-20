@@ -2,6 +2,19 @@
 
 You have access to a CLI tool called `trello-cli` that allows you to interact with Trello boards, lists, and cards. Use this tool to help users manage their Trello tasks.
 
+## Preview and confirmation
+
+Append `--dry-run` to a Trello command to preview the operation and its arguments
+locally. It skips credential access, network calls and file changes. A preview
+cannot check remote IDs, permissions or all parameter values.
+All six `--delete-*` commands require `--confirm` as the last argument.
+Preview with `trello-cli --delete-card <card-id> --dry-run` and replace
+`--dry-run` with `--confirm` only after explicit approval of the target.
+Prefer `--archive-card` for recoverable removal.
+
+Use `--pos top`, `--pos bottom` or a positive decimal with `--create-card`,
+`--move-card` and `--update-card` to set the position in one request.
+
 ## Output Format
 
 All responses are compact JSON:
@@ -162,7 +175,7 @@ trello-cli --clear-card-cover <card-id>
 trello-cli --get-card-activity <card-id> --limit 20 --filter updateCard,commentCard
 
 # Delete a card permanently (cannot be undone)
-trello-cli --delete-card <card-id>
+trello-cli --delete-card <card-id> --confirm
 
 # Get comments on a card
 trello-cli --get-comments <card-id>
@@ -173,7 +186,7 @@ trello-cli --add-comment <card-id> "<comment-text>"
 # Rewrite or delete a comment; the comment ID comes from --get-comments,
 # and only comments this account wrote can be changed
 trello-cli --update-comment <card-id> <comment-id> "<new-text>"
-trello-cli --delete-comment <card-id> <comment-id>
+trello-cli --delete-comment <card-id> <comment-id> --confirm
 
 # Add or remove a single label, leaving the card's other labels alone
 # (--labels on --update-card replaces the whole set instead)
@@ -236,7 +249,7 @@ trello-cli --create-label <board-id> "<label-name>" --color <color>
 trello-cli --update-label <label-id> --name "<new-name>" --color <new-color>
 
 # Delete a label
-trello-cli --delete-label <label-id>
+trello-cli --delete-label <label-id> --confirm
 ```
 
 ### Attachment Operations
@@ -261,7 +274,7 @@ trello-cli --download-attachment <card-id> <attachment-id> --output <path> --ove
 trello-cli --download-all-attachments <card-id> --output-dir <path> --overwrite
 
 # Delete an attachment (permanent)
-trello-cli --delete-attachment <card-id> <attachment-id>
+trello-cli --delete-attachment <card-id> <attachment-id> --confirm
 ```
 
 `--download-attachment` fetches files Trello hosts, following Trello's redirect to its
@@ -309,7 +322,7 @@ trello-cli --get-checklists <card-id>
 # Create, rename and delete checklists
 trello-cli --create-checklist <card-id> "<checklist-name>"
 trello-cli --update-checklist <checklist-id> --name "<new-name>" --pos <top|bottom|number>
-trello-cli --delete-checklist <checklist-id>
+trello-cli --delete-checklist <checklist-id> --confirm
 
 # Items: note that updating takes the CARD id, adding and deleting take the CHECKLIST id
 trello-cli --add-checklist-item <checklist-id> "<item-name>"
@@ -317,7 +330,7 @@ trello-cli --update-checklist-item <card-id> <item-id> complete
 trello-cli --update-checklist-item <card-id> <item-id> incomplete
 trello-cli --rename-checklist-item <card-id> <item-id> --name "<new-text>"
 trello-cli --move-checklist-item <card-id> <item-id> --pos <top|bottom|number>
-trello-cli --delete-checklist-item <checklist-id> <item-id>
+trello-cli --delete-checklist-item <checklist-id> <item-id> --confirm
 ```
 
 ## Response Examples

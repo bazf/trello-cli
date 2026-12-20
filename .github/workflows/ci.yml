@@ -73,3 +73,14 @@ jobs:
           name: TrelloCli-${{ matrix.os }}
           path: artifacts/*.nupkg
           if-no-files-found: error
+
+      - name: Build and verify both macOS binaries
+        if: runner.os == 'macOS'
+        run: scripts/build-macos.sh
+
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'macOS'
+        with:
+          name: macos-binaries
+          path: artifacts/trello-cli-osx-*
+          if-no-files-found: error

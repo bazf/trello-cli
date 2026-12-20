@@ -2,6 +2,19 @@
 
 You can manage Trello via `trello-cli`. All outputs are JSON: `{"ok":true,"data":...}` or `{"ok":false,"error":"...","code":"..."}`.
 
+## Preview and confirmation
+
+Append `--dry-run` to a Trello command to preview the operation and its arguments
+locally. It skips credential access, network calls and file changes. A preview
+cannot check remote IDs, permissions or all parameter values.
+All six `--delete-*` commands require `--confirm` as the last argument.
+Preview with `trello-cli --delete-card <card-id> --dry-run` and replace
+`--dry-run` with `--confirm` only after explicit approval of the target.
+Prefer `--archive-card` for recoverable removal.
+
+Use `--pos top`, `--pos bottom` or a positive decimal with `--create-card`,
+`--move-card` and `--update-card` to set the position in one request.
+
 ## Discovering commands
 
 The CLI documents itself; run these instead of guessing:
@@ -45,7 +58,7 @@ trello-cli --commands             # the same catalog as JSON (commands, error co
 | `--move-card` | Move a card to another list. `--move-card <card-id> <target-list-id>` |
 | `--archive-card` | Archive a card. `--archive-card <card-id>` |
 | `--unarchive-card` | Restore an archived card. `--unarchive-card <card-id>` |
-| `--delete-card` | Delete a card. `--delete-card <card-id>` |
+| `--delete-card` | Delete a card. `--delete-card <card-id> --confirm` |
 | `--copy-card` | Copy a card into a list. `--copy-card <card-id> <target-list-id> [--name <text>] [--position <pos>] [--keep <what>]` |
 | `--set-card-position` | Move a card within its list. `--set-card-position <card-id> <top\|bottom\|number>` |
 | `--set-due-complete` | Tick a card's due date. `--set-due-complete <card-id> <true\|false>` |
@@ -56,7 +69,7 @@ trello-cli --commands             # the same catalog as JSON (commands, error co
 | `--get-comments` | Get the comments on a card. `--get-comments <card-id>` |
 | `--add-comment` | Add a comment to a card. `--add-comment <card-id> <text>` |
 | `--update-comment` | Rewrite an existing comment. `--update-comment <card-id> <comment-id> <text>` |
-| `--delete-comment` | Delete a comment. `--delete-comment <card-id> <comment-id>` |
+| `--delete-comment` | Delete a comment. `--delete-comment <card-id> <comment-id> --confirm` |
 | `--add-card-label` | Add one label to a card, keeping the others. `--add-card-label <card-id> <label-id>` |
 | `--remove-card-label` | Remove one label from a card. `--remove-card-label <card-id> <label-id>` |
 | `--whoami` | Show the account the current token belongs to. `--whoami` |
@@ -74,7 +87,7 @@ trello-cli --commands             # the same catalog as JSON (commands, error co
 | `--get-labels` | List the labels defined on a board. `--get-labels <board-id>` |
 | `--create-label` | Create a label on a board. `--create-label <board-id> <name> [--color <color>]` |
 | `--update-label` | Rename or recolor a label. `--update-label <label-id> [--name <text>] [--color <color>]` |
-| `--delete-label` | Delete a label. `--delete-label <label-id>` |
+| `--delete-label` | Delete a label. `--delete-label <label-id> --confirm` |
 | `--get-custom-fields` | List a board's custom fields. `--get-custom-fields <board-id>` |
 | `--get-card-custom-fields` | Read a card's custom field values. `--get-card-custom-fields <card-id>` |
 | `--set-custom-field` | Set a custom field on a card. `--set-custom-field <card-id> <field-id> [--value <text>] [--option <option-id>]` |
@@ -89,13 +102,13 @@ trello-cli --commands             # the same catalog as JSON (commands, error co
 | `--get-attachment` | Read one attachment's metadata. `--get-attachment <card-id> <attachment-id>` |
 | `--download-attachment` | Download a Trello-hosted attachment. `--download-attachment <card-id> <attachment-id> [--output <path>] [--overwrite]` |
 | `--download-all-attachments` | Download every Trello-hosted attachment on a card. `--download-all-attachments <card-id> [--output-dir <path>] [--overwrite]` |
-| `--delete-attachment` | Delete an attachment from a card. `--delete-attachment <card-id> <attachment-id>` |
+| `--delete-attachment` | Delete an attachment from a card. `--delete-attachment <card-id> <attachment-id> --confirm` |
 | `--get-checklists` | Get the checklists of a card, including their items. `--get-checklists <card-id>` |
 | `--create-checklist` | Create a checklist on a card. `--create-checklist <card-id> <name>` |
-| `--delete-checklist` | Delete a checklist and its items. `--delete-checklist <checklist-id>` |
+| `--delete-checklist` | Delete a checklist and its items. `--delete-checklist <checklist-id> --confirm` |
 | `--add-checklist-item` | Add an item to a checklist. `--add-checklist-item <checklist-id> <name>` |
 | `--update-checklist-item` | Mark a checklist item complete or incomplete. `--update-checklist-item <card-id> <item-id> <state>` |
-| `--delete-checklist-item` | Delete an item from a checklist. `--delete-checklist-item <checklist-id> <item-id>` |
+| `--delete-checklist-item` | Delete an item from a checklist. `--delete-checklist-item <checklist-id> <item-id> --confirm` |
 
 ## Restrictions
 

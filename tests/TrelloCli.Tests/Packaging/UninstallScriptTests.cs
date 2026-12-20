@@ -81,8 +81,9 @@ public sealed class UninstallScriptTests
         public async Task<(int ExitCode, string StandardOutput)> RunAsync(string standardInput)
         {
             var script = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../..", "uninstall.sh"));
-            var startInfo = new ProcessStartInfo("/bin/bash", script)
+            var startInfo = new ProcessStartInfo("/bin/bash")
             {
+                ArgumentList = { script },
                 RedirectStandardInput = true,
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,

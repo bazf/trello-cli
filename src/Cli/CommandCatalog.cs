@@ -47,7 +47,9 @@ public static class CommandCatalog
         Groups.Workspace
     ];
 
-    public static IReadOnlyList<CommandDefinition> Commands { get; } = BuildCommands();
+    public static IReadOnlyList<CommandDefinition> Commands { get; } = BuildCommands()
+        .Select(command => command.Dispatched ? command.WithSafetyOptions() : command)
+        .ToArray();
 
     /// <summary>Commands routed through <see cref="CommandDispatcher"/> rather than handled by the CLI itself.</summary>
     public static IReadOnlyList<CommandDefinition> DispatchedCommands { get; } =
@@ -138,6 +140,7 @@ public static class CommandCatalog
         new("UNAUTHORIZED", "Trello rejected the API key or token."),
         new("UNKNOWN_COMMAND", "The command is not recognized; run --help or --commands for the list."),
         new("MISSING_PARAM", "A required argument was not provided."),
+        new("CONFIRMATION_REQUIRED", "Append --confirm to permanently delete the specified target, or preview with --dry-run."),
         new("INVALID_PARAM", "An argument was provided in an unsupported form."),
         new("NO_PARAMS", "An update command was called without any field to change."),
         new("NOT_FOUND", "The board, list, card, label, checklist, item, attachment, member or comment does not exist or is not visible to the token."),
@@ -213,7 +216,7 @@ public static class CommandCatalog
         ]),
         new("Irreversible operations",
         [
-            "--delete-card, --delete-label, --delete-checklist, --delete-checklist-item and --delete-attachment are permanent and have no undo.",
+            "--delete-card, --delete-comment, --delete-label, --delete-checklist, --delete-checklist-item and --delete-attachment are permanent and have no undo.",
             "--archive-card is the recoverable alternative to --delete-card.",
             "--delete-label removes the label from every card on the board.",
             "--bulk-move-lists applies moves in order and stops at the first failure; moves already applied are not rolled back."
@@ -467,10 +470,10 @@ public static class CommandCatalog
             Arguments: [new("list-id", "List that will hold the card."), new("name", "Card title.")],
             Options:
             [
-                new("--pos", "top|bottom|number", "Position in the destination list (positive decimal, top or bottom)."),
                 new("--desc", "text", "Card description."),
                 new("--due", "date", "Due date, ISO-8601 (YYYY-MM-DD or a full timestamp)."),
                 new("--labels", "ids", "Comma-separated label IDs from --get-labels."),
+                new("--pos", "top|bottom|number", "Position in the destination list (positive decimal, top or bottom)."),
                 new("--members", "ids", "Comma-separated member IDs that already belong to the board.")
             ],
             Examples:
@@ -489,12 +492,12 @@ public static class CommandCatalog
             Arguments: [new("card-id", "Card to update.")],
             Options:
             [
-                new("--pos", "top|bottom|number", "Position in the destination list (positive decimal, top or bottom)."),
                 new("--name", "text", "New title; an empty value is ignored."),
                 new("--desc", "text", "New description; \"\" clears it."),
                 new("--due", "date", "New due date; \"\" clears it."),
                 new("--labels", "ids", "Comma-separated label IDs; replaces the whole set, \"\" clears it."),
                 new("--members", "ids", "Comma-separated member IDs; replaces the whole set, \"\" clears it."),
+                new("--pos", "top|bottom|number", "Position in the destination list (positive decimal, top or bottom)."),
                 new("--closed", "true|false", "Archive or restore the card.")
             ],
             Examples:
@@ -626,7 +629,7 @@ public static class CommandCatalog
 
         new("--delete-card", Groups.Card, "Delete a card.",
             Arguments: [new("card-id", "Card to delete.")],
-            Examples: [$"{ToolName} --delete-card 5f2c...1f2a"],
+            Examples: [$"{ToolName} --delete-card 5f2c...1f2a --dry-run"],
             Notes: ["Cannot be undone. Prefer --archive-card unless deletion is explicitly requested."],
             Destructive: true),
 
@@ -638,7 +641,7 @@ public static class CommandCatalog
         new("--add-comment", Groups.Comment, "Add a comment to a card.",
             Arguments: [new("card-id", "Card to comment on."), new("text", "Comment body.")],
             Examples: [$"{ToolName} --add-comment 5f2c...1f2a \"Deployed to staging\""],
-            Notes: ["Comments cannot be edited or deleted through this CLI."]),
+            Notes: ["Only your own comments can be edited or deleted."]),
 
         new("--update-comment", Groups.Comment, "Rewrite an existing comment.",
             Arguments:
@@ -656,7 +659,7 @@ public static class CommandCatalog
                 new("card-id", "Card carrying the comment."),
                 new("comment-id", "Comment to delete; the id from --get-comments.")
             ],
-            Examples: [$"{ToolName} --delete-comment 5f2c...1f2a 5f2c...1f2c"],
+            Examples: [$"{ToolName} --delete-comment 5f2c...1f2a 5f2c...1f2c --dry-run"],
             Notes: ["Cannot be undone.", "Only comments the token's own account wrote can be deleted."],
             Destructive: true),
 
@@ -739,7 +742,7 @@ public static class CommandCatalog
 
         new("--delete-label", Groups.Label, "Delete a label.",
             Arguments: [new("label-id", "Label to delete.")],
-            Examples: [$"{ToolName} --delete-label 5f2c...1f2a"],
+            Examples: [$"{ToolName} --delete-label 5f2c...1f2a --dry-run"],
             Notes: ["Cannot be undone and removes the label from every card on the board."],
             Destructive: true),
 
@@ -809,7 +812,7 @@ public static class CommandCatalog
 
         new("--delete-attachment", Groups.Attachment, "Delete an attachment from a card.",
             Arguments: [new("card-id", "Card holding the attachment."), new("attachment-id", "Attachment to delete.")],
-            Examples: [$"{ToolName} --delete-attachment 5f2c...1f2a 5f2c...1f2b"],
+            Examples: [$"{ToolName} --delete-attachment 5f2c...1f2a 5f2c...1f2b --dry-run"],
             Notes: ["Cannot be undone."],
             Destructive: true),
 
@@ -826,7 +829,7 @@ public static class CommandCatalog
 
         new("--delete-checklist", Groups.Checklist, "Delete a checklist and its items.",
             Arguments: [new("checklist-id", "Checklist to delete.")],
-            Examples: [$"{ToolName} --delete-checklist 5f2c...1f2a"],
+            Examples: [$"{ToolName} --delete-checklist 5f2c...1f2a --dry-run"],
             Notes: ["Cannot be undone."],
             Destructive: true),
 
@@ -870,7 +873,7 @@ public static class CommandCatalog
 
         new("--delete-checklist-item", Groups.Checklist, "Delete an item from a checklist.",
             Arguments: [new("checklist-id", "Checklist holding the item."), new("item-id", "Item to delete.")],
-            Examples: [$"{ToolName} --delete-checklist-item 5f2c...1f2a 5f2c...1f2b"],
+            Examples: [$"{ToolName} --delete-checklist-item 5f2c...1f2a 5f2c...1f2b --dry-run"],
             Notes: ["Cannot be undone."],
             Destructive: true),
 
@@ -956,9 +959,16 @@ public sealed record CommandDefinition(
 {
     public IReadOnlyList<string> Aliases { get; } = Aliases ?? [];
     public IReadOnlyList<CommandArgument> Arguments { get; } = Arguments ?? [];
-    public IReadOnlyList<CommandOption> Options { get; } = Options ?? [];
+    public IReadOnlyList<CommandOption> Options { get; init; } = Options ?? [];
     public IReadOnlyList<string> Examples { get; } = Examples ?? [];
     public IReadOnlyList<string> Notes { get; } = Notes ?? [];
+
+    internal CommandDefinition WithSafetyOptions()
+    {
+        CommandOption preview = new("--dry-run", "", "Preview locally without credentials, network access or changes.");
+        CommandOption confirm = new("--confirm", "", "Required as the final argument for permanent deletion.");
+        return this with { Options = Destructive ? [.. Options, preview, confirm] : [.. Options, preview] };
+    }
 
     /// <summary>The command line shape, e.g. <c>trello-cli --create-card &lt;list-id&gt; &lt;name&gt; [--desc &lt;text&gt;]</c>.</summary>
     public string Usage
@@ -973,7 +983,10 @@ public sealed record CommandDefinition(
                 parts.Add(argument.Required ? token : $"[{token}]");
             }
 
-            parts.AddRange(Options.Select(option => $"[{option.Display}]"));
+            if (Destructive)
+                parts.Add("(--dry-run | --confirm)");
+            else
+                parts.AddRange(Options.Select(option => $"[{option.Display}]"));
             return string.Join(' ', parts);
         }
     }

@@ -59,8 +59,9 @@ public sealed class InstallerScriptTests
         public async Task<(int ExitCode, string Output)> RunAsync()
         {
             var script = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../..", "install.sh"));
-            var startInfo = new ProcessStartInfo("/bin/bash", script)
+            var startInfo = new ProcessStartInfo("/bin/bash")
             {
+                ArgumentList = { script },
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,
                 UseShellExecute = false

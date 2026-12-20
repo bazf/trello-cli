@@ -90,6 +90,15 @@ public sealed class CliApplication
             return;
         }
 
+        // Check before loading credentials: even reading the config can migrate legacy tokens.
+        var command = CommandCatalog.Find(args[0])!;
+        if (command.Dispatched && !ShouldExecute(command, args)) return;
+        if (!command.Dispatched && args.Contains("--dry-run"))
+        {
+            Write(ApiResponse<object>.Fail("Dry runs are available only for Trello operations.", "INVALID_PARAM"));
+            return;
+        }
+
         var config = await _configFactory();
 
         if (args[0] == "--clear-auth")
@@ -147,6 +156,49 @@ public sealed class CliApplication
             Write(ApiResponse<object>.Success(new { message = "Authentication saved in the operating system credential store." }));
         else
             WriteCredentialStoreFailure(config, authError!, "SAVE_ERROR");
+    }
+
+    private bool ShouldExecute(CommandDefinition command, string[] args)
+    {
+        var preview = args.Contains("--dry-run");
+        var confirmed = args.Contains("--confirm");
+        if (!command.Destructive && !preview && !confirmed) return true;
+
+        if ((confirmed && (!command.Destructive || preview || args[^1] != "--confirm")) ||
+            (preview && (args[^1] != "--dry-run" || args.Count(a => a == "--dry-run") != 1)))
+        {
+            Write(ApiResponse<object>.Fail($"Usage: {command.Usage}", "INVALID_PARAM"));
+            return false;
+        }
+
+        var values = args[1..(preview || confirmed ? ^1 : ^0)];
+        var required = command.Arguments.Count(a => a.Required);
+        if (values.Length < required || (command.Destructive &&
+            (values.Length != required || values.Any(v => string.IsNullOrWhiteSpace(v) || v.StartsWith('-')))))
+        {
+            Write(ApiResponse<object>.Fail($"Usage: {command.Usage}", "INVALID_PARAM"));
+            return false;
+        }
+
+        if (preview)
+        {
+            if (command.Name is "--create-card" or "--move-card" or "--update-card" &&
+                !CardPosition.TryRead(args[..^1], out _, out var error))
+            {
+                Write(ApiResponse<object>.Fail(error!, "INVALID_PARAM"));
+                return false;
+            }
+            Write(ApiResponse<object>.Success(new
+            {
+                dryRun = true, command = command.Name, arguments = values,
+                destructive = command.Destructive, summary = command.Summary
+            }));
+            return false;
+        }
+
+        if (confirmed) return true;
+        Write(ApiResponse<object>.Fail("Permanent deletion requires --confirm. Preview with --dry-run.", "CONFIRMATION_REQUIRED"));
+        return false;
     }
 
     private void WriteCredentialStoreFailure(ConfigService config, string error, string fallbackCode)
