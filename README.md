@@ -33,7 +33,7 @@ Use `--pos top`, `--pos bottom` or a positive decimal with `--create-card`,
 ### Standalone macOS binaries
 
 Download `trello-cli-osx-arm64` for Apple Silicon or `trello-cli-osx-x64` for Intel
-and the matching `.sha256` file from [GitHub Releases](https://github.com/bazf/trello-cli/releases).
+and the matching `.sha256` file from [GitHub Releases](https://github.com/orion-vale-hq/trello-cli/releases).
 These self-contained binaries include .NET 10. They are ad hoc signed and
 have no Apple notarization. Verify the checksum before installing.
 
@@ -64,7 +64,7 @@ Install directly from GitHub using the install script. Requires [Homebrew](https
 
 ```bash
 # Clone and install
-git clone https://github.com/bazf/trello-cli.git
+git clone https://github.com/orion-vale-hq/trello-cli.git
 cd trello-cli
 ./install.sh
 ```
@@ -80,7 +80,7 @@ If you prefer to install manually or don't use Homebrew:
 
 ```bash
 # Clone the repository
-git clone https://github.com/bazf/trello-cli.git
+git clone https://github.com/orion-vale-hq/trello-cli.git
 cd trello-cli
 
 # Install as global tool (requires .NET SDK 10.0+)
