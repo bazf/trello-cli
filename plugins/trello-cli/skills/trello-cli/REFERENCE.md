@@ -1,5 +1,22 @@
 # Trello CLI - Complete Reference
 
+## Preview and confirmation
+
+Check `trello-cli --version` before using previews. Use version 3 or newer.
+**Put `--dry-run` first.** Older versions can execute a command if the preview
+flag comes last. For example, `trello-cli --dry-run --delete-card <card-id>`
+shows the operation and arguments locally without loading credentials,
+contacting Trello or changing files. A preview cannot check remote IDs,
+permissions or all parameter values.
+
+All six permanent deletion commands require a final `--confirm` in v3.
+Only after explicit approval of the target, remove the leading `--dry-run`
+and append `--confirm` to execute the deletion.
+Prefer `--archive-card` for recoverable removal.
+
+Use `--pos top`, `--pos bottom` or a positive decimal with `--create-card`,
+`--move-card` and `--update-card` to set the position in one request.
+
 ## Discovering Commands
 
 This reference is a copy; the CLI itself is the authority and answers the same
@@ -269,7 +286,7 @@ trello-cli --update-card <card-id> --closed false
 
 ```bash
 # Delete card permanently (cannot be undone!)
-trello-cli --delete-card <card-id>
+trello-cli --delete-card <card-id> --confirm
 # Returns: {"ok":true,"data":true}
 ```
 
@@ -351,7 +368,7 @@ trello-cli --update-comment <card-id> <comment-id> "Corrected note"
 # Returns: {"ok":true,"data":{"id":"...","date":"...","data":{"text":"Corrected note"},"memberCreator":{...}}}
 
 # Delete a comment (permanent)
-trello-cli --delete-comment <card-id> <comment-id>
+trello-cli --delete-comment <card-id> <comment-id> --confirm
 # Returns: {"ok":true,"data":true}
 ```
 
@@ -460,7 +477,7 @@ trello-cli --update-label <label-id> --name "<new-name>" --color <new-color>
 
 ```bash
 # Delete a label permanently (removes from all cards)
-trello-cli --delete-label <label-id>
+trello-cli --delete-label <label-id> --confirm
 # Returns: {"ok":true,"data":true}
 ```
 
@@ -516,7 +533,7 @@ trello-cli --download-all-attachments <card-id> --output-dir ./attachments
 # Returns: {"ok":true,"data":{"directory":"...","downloaded":[...],"skipped":[{"id":"...","name":"...","url":"...","reason":"LINK_ATTACHMENT"}],"failed":[]}}
 
 # Delete an attachment from a card
-trello-cli --delete-attachment <card-id> <attachment-id>
+trello-cli --delete-attachment <card-id> <attachment-id> --confirm
 # Returns: {"ok":true,"data":true}
 ```
 
@@ -542,7 +559,7 @@ trello-cli --create-checklist <card-id> "<checklist-name>"
 
 ```bash
 # Delete a checklist
-trello-cli --delete-checklist <checklist-id>
+trello-cli --delete-checklist <checklist-id> --confirm
 # Returns: {"ok":true,"data":true}
 ```
 
@@ -582,7 +599,7 @@ trello-cli --move-checklist-item <card-id> <item-id> --pos top
 
 ```bash
 # Delete an item from a checklist
-trello-cli --delete-checklist-item <checklist-id> <item-id>
+trello-cli --delete-checklist-item <checklist-id> <item-id> --confirm
 # Returns: {"ok":true,"data":true}
 ```
 
@@ -708,7 +725,7 @@ trello-cli --upload-attachment <card-id> "./document.pdf" --name "Project Spec"
 trello-cli --attach-url <card-id> "https://docs.google.com/..." --name "Design Doc"
 
 # Delete an attachment
-trello-cli --delete-attachment <card-id> <attachment-id>
+trello-cli --delete-attachment <card-id> <attachment-id> --confirm
 ```
 
 Note: To copy an attachment between cards, use `--list-attachments` on the source card to get the URL, then `--attach-url` on the target card.
@@ -732,7 +749,7 @@ trello-cli --add-checklist-item <checklist-id> "Code review"
 trello-cli --update-checklist-item <card-id> <item-id> complete
 
 # Delete a checklist when done
-trello-cli --delete-checklist <checklist-id>
+trello-cli --delete-checklist <checklist-id> --confirm
 ```
 
 ---

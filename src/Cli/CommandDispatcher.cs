@@ -65,24 +65,24 @@ public sealed class CommandDispatcher : ICommandDispatcher
             ["--get-cards"] = args => cards.GetCardsAsync(GetArg(args, 1)),
             ["--get-all-cards"] = args => cards.GetAllCardsAsync(GetArg(args, 1), GetNamedArg(args, "--filter")),
             ["--get-card"] = args => cards.GetCardAsync(GetArg(args, 1)),
-            ["--create-card"] = args => cards.CreateCardAsync(
+            ["--create-card"] = args => WithPosition(args, pos => cards.CreateCardAsync(
                 GetArg(args, 1),
                 GetArg(args, 2),
                 GetNamedArg(args, "--desc"),
                 GetNamedArg(args, "--due"),
                 GetNamedArg(args, "--labels"),
-                GetNamedArg(args, "--members")),
-            ["--update-card"] = args => cards.UpdateCardAsync(
+                GetNamedArg(args, "--members"), pos)),
+            ["--update-card"] = args => WithPosition(args, pos => cards.UpdateCardAsync(
                 GetArg(args, 1),
                 GetNamedArg(args, "--name"),
                 GetNamedArg(args, "--desc"),
                 GetNamedArg(args, "--due"),
                 GetNamedArg(args, "--labels"),
                 GetNamedArg(args, "--members"),
-                GetClosedArg(args)),
+                GetClosedArg(args), pos)),
             ["--archive-card"] = args => cards.ArchiveCardAsync(GetArg(args, 1)),
             ["--unarchive-card"] = args => cards.UnarchiveCardAsync(GetArg(args, 1)),
-            ["--move-card"] = args => cards.MoveCardAsync(GetArg(args, 1), GetArg(args, 2)),
+            ["--move-card"] = args => WithPosition(args, pos => cards.MoveCardAsync(GetArg(args, 1), GetArg(args, 2), pos)),
             ["--delete-card"] = args => cards.DeleteCardAsync(GetArg(args, 1)),
             ["--get-comments"] = args => cards.GetCommentsAsync(GetArg(args, 1)),
             ["--add-comment"] = args => cards.AddCommentAsync(GetArg(args, 1), GetArg(args, 2)),
@@ -212,6 +212,15 @@ public sealed class CommandDispatcher : ICommandDispatcher
         }
 
         await handler(args);
+    }
+
+    private Task WithPosition(string[] args, Func<string?, Task> execute)
+    {
+        if (CardPosition.TryRead(args, out var position, out var error))
+            return execute(position);
+
+        _output.WriteLine(OutputFormatter.ToJson(ApiResponse<object>.Fail(error!, "INVALID_PARAM")));
+        return Task.CompletedTask;
     }
 
     private static bool? GetClosedArg(string[] args) => GetNamedArg(args, "--closed")?.ToLower() switch

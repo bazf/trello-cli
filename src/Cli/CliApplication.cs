@@ -65,6 +65,19 @@ public sealed class CliApplication
 
     private async Task RunCoreAsync(string[] args)
     {
+        // Leading --dry-run fails closed on older CLIs that ignore trailing options.
+        var leadingPreview = args.Length > 0 && args[0] == "--dry-run";
+        if (leadingPreview)
+        {
+            if (args.Length < 2 || !CommandCatalog.Contains(args[1]) ||
+                CommandCatalog.Find(args[1])?.Dispatched != true)
+            {
+                Write(ApiResponse<object>.Fail("Usage: trello-cli --dry-run <Trello command> [arguments]", "INVALID_PARAM"));
+                return;
+            }
+            args = args[1..];
+        }
+
         if (args.Length == 0 || args[0] == "--help" || args[0] == "-h")
         {
             ShowHelp(args.Length > 1 ? args[1] : null);
@@ -87,6 +100,15 @@ public sealed class CliApplication
         if (!CommandCatalog.Contains(args[0]))
         {
             Write(ApiResponse<object>.Fail(CommandCatalog.DescribeUnknownCommand(args[0]), "UNKNOWN_COMMAND"));
+            return;
+        }
+
+        // Check before loading credentials: even reading the config can migrate legacy tokens.
+        var command = CommandCatalog.Find(args[0])!;
+        if (command.Dispatched && !ShouldExecute(command, args, leadingPreview)) return;
+        if (!command.Dispatched && args.Contains("--dry-run"))
+        {
+            Write(ApiResponse<object>.Fail("Dry runs are available only for Trello operations.", "INVALID_PARAM"));
             return;
         }
 
@@ -147,6 +169,59 @@ public sealed class CliApplication
             Write(ApiResponse<object>.Success(new { message = "Authentication saved in the operating system credential store." }));
         else
             WriteCredentialStoreFailure(config, authError!, "SAVE_ERROR");
+    }
+
+    private bool ShouldExecute(CommandDefinition command, string[] args, bool preview)
+    {
+        var required = command.Arguments.Count(a => a.Required);
+        var confirmed = false;
+        // A title, comment or named option value can literally be "--dry-run" or "--confirm".
+        for (var i = 1 + required; i < args.Length; i++)
+        {
+            if (args[i] is "--dry-run" or "--confirm")
+            {
+                if (preview || i != args.Length - 1 || (args[i] == "--confirm" && !command.Destructive))
+                {
+                    Write(ApiResponse<object>.Fail($"Usage: {command.Usage}", "INVALID_PARAM"));
+                    return false;
+                }
+                preview = args[i] == "--dry-run";
+                confirmed = !preview;
+                args = args[..^1];
+                break;
+            }
+            if (command.Options.Any(option => option.Name == args[i] && option.Value.Length > 0))
+                i++;
+        }
+
+        if (!command.Destructive && !preview) return true;
+        var values = args[1..];
+        if (values.Length < required || (command.Destructive &&
+            (values.Length != required || values.Any(v => string.IsNullOrWhiteSpace(v) || v.StartsWith('-')))))
+        {
+            Write(ApiResponse<object>.Fail($"Usage: {command.Usage}", "INVALID_PARAM"));
+            return false;
+        }
+
+        if (preview)
+        {
+            if (command.Name is "--create-card" or "--move-card" or "--update-card" &&
+                !CardPosition.TryRead(args, out _, out var error))
+            {
+                Write(ApiResponse<object>.Fail(error!, "INVALID_PARAM"));
+                return false;
+            }
+            Write(ApiResponse<object>.Success(new
+            {
+                dryRun = true, command = command.Name, arguments = values,
+                destructive = command.Destructive, summary = command.Summary
+            }));
+            return false;
+        }
+
+        if (confirmed) return true;
+        Write(ApiResponse<object>.Fail("Permanent deletion requires --confirm. Preview with --dry-run.", "CONFIRMATION_REQUIRED"));
+        return false;
     }
 
     private void WriteCredentialStoreFailure(ConfigService config, string error, string fallbackCode)

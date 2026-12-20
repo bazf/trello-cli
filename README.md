@@ -2,6 +2,23 @@
 
 A CLI tool that provides Trello integration with Claude Code. With this tool, you can manage your Trello boards, lists, and cards using natural language through Claude Code.
 
+## Preview and confirmation
+
+Check `trello-cli --version` before using previews. Use version 3 or newer.
+**Put `--dry-run` first.** Older versions can execute a command if the preview
+flag comes last. For example, `trello-cli --dry-run --delete-card <card-id>`
+shows the operation and arguments locally without loading credentials,
+contacting Trello or changing files. A preview cannot check remote IDs,
+permissions or all parameter values.
+
+All six permanent deletion commands require a final `--confirm` in v3.
+Only after explicit approval of the target, remove the leading `--dry-run`
+and append `--confirm` to execute the deletion.
+Prefer `--archive-card` for recoverable removal.
+
+Use `--pos top`, `--pos bottom` or a positive decimal with `--create-card`,
+`--move-card` and `--update-card` to set the position in one request.
+
 ## What is it?
 
 `trello-cli` is a command-line tool that communicates with the Trello API. Claude Code uses this tool to:
@@ -13,7 +30,25 @@ A CLI tool that provides Trello integration with Claude Code. With this tool, yo
 
 ## Installation
 
-`trello-cli` 2.1.0 requires the .NET 10 SDK to build. Credential storage is
+### Standalone macOS binaries
+
+Download `trello-cli-osx-arm64` for Apple Silicon or `trello-cli-osx-x64` for Intel
+and the matching `.sha256` file from [GitHub Releases](https://github.com/bazf/trello-cli/releases).
+These self-contained binaries include .NET 10. They are ad hoc signed and
+have no Apple notarization. Verify the checksum before installing.
+
+```bash
+# On Intel, use trello-cli-osx-x64 instead.
+name=trello-cli-osx-arm64
+shasum -a 256 -c "$name.sha256" &&
+  mkdir -p "$HOME/.local/bin" &&
+  install -m 755 "$name" "$HOME/.local/bin/trello-cli" &&
+  "$HOME/.local/bin/trello-cli" --version
+```
+
+### Build from source
+
+`trello-cli` 3.0.0 requires the .NET 10 SDK to build. Credential storage is
 provided by the operating system:
 
 - Windows: Windows Credential Manager.
@@ -242,7 +277,7 @@ run those for the authoritative, always-current version.
 | `--move-card <card-id> <target-list-id>` | Move a card to another list. |
 | `--archive-card <card-id>` | Archive a card. |
 | `--unarchive-card <card-id>` | Restore an archived card. |
-| `--delete-card <card-id>` | Delete a card. **Irreversible.** |
+| `--delete-card <card-id> --confirm` | Delete a card. **Irreversible.** |
 | `--copy-card <card-id> <target-list-id> [--name <text>] [--position <pos>] [--keep <what>]` | Copy a card into a list. |
 | `--set-card-position <card-id> <top\|bottom\|number>` | Move a card within its list. |
 | `--set-due-complete <card-id> <true\|false>` | Tick or untick a card's due date. |
@@ -253,7 +288,7 @@ run those for the authoritative, always-current version.
 | `--get-comments <card-id>` | Get the comments on a card. |
 | `--add-comment <card-id> <text>` | Add a comment to a card. |
 | `--update-comment <card-id> <comment-id> <text>` | Rewrite an existing comment. |
-| `--delete-comment <card-id> <comment-id>` | Delete a comment from a card. **Irreversible.** |
+| `--delete-comment <card-id> <comment-id> --confirm` | Delete a comment from a card. **Irreversible.** |
 | `--add-card-label <card-id> <label-id>` | Add one label to a card, keeping the others. |
 | `--remove-card-label <card-id> <label-id>` | Remove one label from a card. |
 | `--whoami` | Show the account the current token belongs to. |
@@ -268,23 +303,23 @@ run those for the authoritative, always-current version.
 | `--get-labels <board-id>` | List the labels defined on a board. |
 | `--create-label <board-id> <name> [--color <color>]` | Create a label on a board. |
 | `--update-label <label-id> [--name <text>] [--color <color>]` | Rename or recolor a label. |
-| `--delete-label <label-id>` | Delete a label. **Irreversible.** |
+| `--delete-label <label-id> --confirm` | Delete a label. **Irreversible.** |
 | `--list-attachments <card-id>` | List the attachments on a card. |
 | `--upload-attachment <card-id> <file-path> [--name <text>]` | Upload a local file to a card. |
 | `--get-attachment <card-id> <attachment-id>` | Read one attachment's metadata. |
 | `--download-attachment <card-id> <attachment-id> [--output <path>] [--overwrite]` | Download a Trello-hosted attachment to a local file. |
 | `--download-all-attachments <card-id> [--output-dir <path>] [--overwrite]` | Download every Trello-hosted attachment on a card. |
 | `--attach-url <card-id> <url> [--name <text>]` | Attach a URL to a card. |
-| `--delete-attachment <card-id> <attachment-id>` | Delete an attachment from a card. **Irreversible.** |
+| `--delete-attachment <card-id> <attachment-id> --confirm` | Delete an attachment from a card. **Irreversible.** |
 | `--get-checklists <card-id>` | Get the checklists of a card, including their items. |
 | `--create-checklist <card-id> <name>` | Create a checklist on a card. |
-| `--delete-checklist <checklist-id>` | Delete a checklist and its items. **Irreversible.** |
+| `--delete-checklist <checklist-id> --confirm` | Delete a checklist and its items. **Irreversible.** |
 | `--add-checklist-item <checklist-id> <name>` | Add an item to a checklist. |
 | `--update-checklist-item <card-id> <item-id> <state>` | Mark a checklist item complete or incomplete. |
 | `--update-checklist <checklist-id> [--name <text>] [--pos <pos>]` | Rename or reposition a checklist. |
 | `--rename-checklist-item <card-id> <item-id> --name <text>` | Rename an item in a checklist. |
 | `--move-checklist-item <card-id> <item-id> --pos <pos>` | Reorder an item within its checklist. |
-| `--delete-checklist-item <checklist-id> <item-id>` | Delete an item from a checklist. **Irreversible.** |
+| `--delete-checklist-item <checklist-id> <item-id> --confirm` | Delete an item from a checklist. **Irreversible.** |
 | `--get-custom-fields <board-id>` | List the custom fields defined on a board. |
 | `--get-card-custom-fields <card-id>` | Read the custom field values set on a card. |
 | `--set-custom-field <card-id> <field-id> [--value <text>] [--option <option-id>]` | Set a custom field on a card. |
@@ -372,3 +407,29 @@ The same list is printed by `trello-cli --help` and returned by
 ## License
 
 This project is licensed under the [MIT License](LICENSE).
+
+## Card position
+
+Pass `--pos top`, `--pos bottom`, or a positive numeric position (for example,
+`--pos 123.5`) when creating, moving, or updating a card:
+
+```bash
+trello-cli --create-card <list-id> "New task" --pos top
+trello-cli --move-card <card-id> <list-id> --pos bottom
+trello-cli --update-card <card-id> --pos 123.5
+```
+
+Creation sends the position in the same request as the new card. Moving applies
+it within the destination list; updating changes the position in the current
+list without requiring another field. Omitting `--pos` preserves the existing
+behavior. Numeric positions use a decimal point, not a comma. Missing, invalid,
+or repeated values return `INVALID_PARAM` in the JSON response before an API request.
+
+Run the offline regression checks with .NET 10:
+
+```bash
+dotnet test tests/TrelloCli.Tests
+```
+
+The checks intercept HTTP requests and use dummy credentials; they do not
+create or modify real Trello cards.

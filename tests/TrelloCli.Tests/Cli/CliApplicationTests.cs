@@ -8,6 +8,76 @@ namespace TrelloCli.Tests.Cli;
 
 public class CliApplicationTests
 {
+    [Theory]
+    [InlineData("--update-card card --desc --dry-run")]
+    [InlineData("--add-comment card --confirm")]
+    [InlineData("--create-card list --dry-run")]
+    [InlineData("--update-card card --name --confirm --desc --dry-run")]
+    public async Task SafetyFlagTextIsPreservedInContent(string line)
+    {
+        using var file = new TemporaryConfigFile();
+        var config = new ConfigService(new InMemoryCredentialStore(), _ => "fake", file.Path, _ => { });
+        await config.LoadAsync();
+        var dispatcher = new RecordingCommandDispatcher();
+        using var output = new StringWriter();
+        var app = new CliApplication(config, new FixedSecretReader(SecretReadResult.Empty()), output,
+            TextWriter.Null, new RecordingServiceFactory(commandDispatcher: dispatcher));
+        var args = line.Split(' ');
+        await app.RunAsync(args);
+        await app.RunAsync(["--dry-run", .. args]);
+        Assert.Equal(args, Assert.Single(dispatcher.Commands));
+        Assert.Contains("dryRun", output.ToString());
+    }
+
+    [Fact]
+    public async Task EveryDeleteRequiresAnExplicitFinalConfirmation()
+    {
+        var deletes = CommandCatalog.Commands.Where(c => c.Name.StartsWith("--delete-", StringComparison.Ordinal)).ToArray();
+        Assert.Equal(6, deletes.Length);
+        using var file = new TemporaryConfigFile();
+        var config = new ConfigService(new InMemoryCredentialStore(), _ => "fake", file.Path, _ => { });
+        await config.LoadAsync();
+        foreach (var command in deletes)
+        {
+            Assert.True(command.Destructive);
+            string[] args = [command.Name, .. command.Arguments.Select(a => a.Name)];
+            var dispatcher = new RecordingCommandDispatcher();
+            using var output = new StringWriter();
+            var app = new CliApplication(config, new FixedSecretReader(SecretReadResult.Empty()), output,
+                TextWriter.Null, new RecordingServiceFactory(commandDispatcher: dispatcher));
+            await app.RunAsync(args);
+            Assert.Contains("CONFIRMATION_REQUIRED", output.ToString());
+            await app.RunAsync([.. args, "--dry-run"]);
+            Assert.Contains("dryRun", output.ToString());
+            await app.RunAsync([.. args, "--confirm", "--dry-run"]);
+            await app.RunAsync([.. args, "--confirm", "--confirm"]);
+            await app.RunAsync([.. args[..^1], "--confirm"]);
+            Assert.Empty(dispatcher.Commands);
+            await app.RunAsync([.. args, "--confirm"]);
+            Assert.Equal(command.Name, Assert.Single(dispatcher.Commands)[0]);
+        }
+    }
+
+    [Theory]
+    [InlineData("--create-card list title --pos top --dry-run", "dryRun")]
+    [InlineData("--update-card card --pos bad --dry-run", "INVALID_PARAM")]
+    [InlineData("--delete-card card --dry-run", "dryRun")]
+    [InlineData("--dry-run --delete-card card", "dryRun")]
+    [InlineData("--dry-run --move-card card list --pos 1.5", "dryRun")]
+    [InlineData("--dry-run --delete-card card --confirm", "INVALID_PARAM")]
+    [InlineData("--dry-run --clear-auth", "INVALID_PARAM")]
+    [InlineData("--dry-run", "INVALID_PARAM")]
+    [InlineData("--clear-auth --dry-run", "INVALID_PARAM")]
+    [InlineData("--archive-card card --confirm", "INVALID_PARAM")]
+    public async Task PreviewNeverLoadsCredentials(string line, string expected)
+    {
+        using var output = new StringWriter();
+        var app = new CliApplication(() => throw new InvalidOperationException(),
+            new FixedSecretReader(SecretReadResult.Empty()), output, TextWriter.Null, new RecordingServiceFactory());
+        await app.RunAsync(line.Split(' '));
+        Assert.Contains(expected, output.ToString());
+    }
+
     [Fact]
     public async Task SetAuth_ReadsTheSecretWithoutWritingItToEitherTranscript()
     {

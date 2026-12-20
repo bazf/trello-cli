@@ -7,6 +7,23 @@ description: Trello board, list and card management via CLI. Activate when user 
 
 Manage Trello boards, lists, and cards using the `trello-cli` command.
 
+## Preview and confirmation
+
+Check `trello-cli --version` before using previews. Use version 3 or newer.
+**Put `--dry-run` first.** Older versions can execute a command if the preview
+flag comes last. For example, `trello-cli --dry-run --delete-card <card-id>`
+shows the operation and arguments locally without loading credentials,
+contacting Trello or changing files. A preview cannot check remote IDs,
+permissions or all parameter values.
+
+All six permanent deletion commands require a final `--confirm` in v3.
+Only after explicit approval of the target, remove the leading `--dry-run`
+and append `--confirm` to execute the deletion.
+Prefer `--archive-card` for recoverable removal.
+
+Use `--pos top`, `--pos bottom` or a positive decimal with `--create-card`,
+`--move-card` and `--update-card` to set the position in one request.
+
 ## Important Rules
 
 1. **Only activate when "Trello" is mentioned** - Do not interfere with Notion, Jira, or other tools
@@ -89,11 +106,11 @@ trello-cli --set-start-date <card-id> 2026-03-01     # "" clears it
 trello-cli --set-card-cover <card-id> --color blue --size full
 trello-cli --clear-card-cover <card-id>
 trello-cli --get-card-activity <card-id> --limit 20  # Who changed what, when
-trello-cli --delete-card <card-id>                   # Delete card (permanent!)
+trello-cli --delete-card <card-id> --confirm                   # Delete card (permanent!)
 trello-cli --get-comments <card-id>                  # Get comments
 trello-cli --add-comment <card-id> "<text>"          # Add comment
 trello-cli --update-comment <card-id> <comment-id> "<text>"   # Rewrite own comment
-trello-cli --delete-comment <card-id> <comment-id>            # Delete own comment
+trello-cli --delete-comment <card-id> <comment-id> --confirm            # Delete own comment
 trello-cli --add-card-label <card-id> <label-id>     # Add ONE label, keep the rest
 trello-cli --remove-card-label <card-id> <label-id>  # Remove ONE label
 ```
@@ -127,7 +144,7 @@ trello-cli --remove-card-member <card-id> <member-id>
 trello-cli --get-labels <board-id>                              # List labels on board
 trello-cli --create-label <board-id> "<name>" --color <color>   # Create label
 trello-cli --update-label <label-id> --name "<name>" --color <color>
-trello-cli --delete-label <label-id>                            # Delete label
+trello-cli --delete-label <label-id> --confirm                            # Delete label
 ```
 
 ### Attachments
@@ -139,7 +156,7 @@ trello-cli --attach-url <card-id> <url> [--name "<name>"]
 trello-cli --get-attachment <card-id> <attach-id>       # Metadata; isUpload = Trello hosts it
 trello-cli --download-attachment <card-id> <attach-id> [--output "<path>"] [--overwrite]
 trello-cli --download-all-attachments <card-id> --output-dir "<dir>" [--overwrite]
-trello-cli --delete-attachment <card-id> <attach-id>
+trello-cli --delete-attachment <card-id> <attach-id> --confirm
 ```
 
 **Note:** `--download-attachment` fetches files Trello hosts. A link attachment returns `LINK_ATTACHMENT` with its URL for you to fetch yourself; `--download-all-attachments` reports those under `data.skipped`.
@@ -152,10 +169,10 @@ trello-cli --create-checklist <card-id> "<name>"                # Create checkli
 trello-cli --update-checklist <checklist-id> --name "<name>" --pos top
 trello-cli --rename-checklist-item <card-id> <item-id> --name "<text>"
 trello-cli --move-checklist-item <card-id> <item-id> --pos top
-trello-cli --delete-checklist <checklist-id>                    # Delete checklist
+trello-cli --delete-checklist <checklist-id> --confirm                    # Delete checklist
 trello-cli --add-checklist-item <checklist-id> "<name>"         # Add item
 trello-cli --update-checklist-item <card-id> <item-id> <state>  # complete/incomplete
-trello-cli --delete-checklist-item <checklist-id> <item-id>     # Delete item
+trello-cli --delete-checklist-item <checklist-id> <item-id> --confirm     # Delete item
 ```
 
 ### Custom Fields & Workspaces
